@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todas MC Kevin</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: white;
+      background: url('SUA-IMAGEM-AQUI.jpg') no-repeat center center/cover;
+    }
+
+    .overlay {
+      background: rgba(0,0,0,0.7);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 50px 20px;
+    }
+
+    header h1 {
+      font-size: 3em;
+      color: gold;
+    }
+
+    header p {
+      font-size: 1.2em;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      background: gold;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #search {
+      width: 100%;
+      padding: 10px;
+      margin: 20px 0;
+    }
+
+    .music-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+    }
+
+    .music-card {
+      background: rgba(255,255,255,0.1);
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    .music-card a {
+      color: gold;
+      text-decoration: none;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 0.8em;
+    }
+  </style>
+</head>
+
+<body>
+<div class="overlay">
+
+<header>
+  <h1>Todas MC Kevin</h1>
+  <p>Todas as músicas reais em um só lugar</p>
+  <button onclick="document.getElementById('musicas').scrollIntoView()">Ouvir Agora</button>
+</header>
+
+<section id="musicas">
+  <input type="text" id="search" placeholder="Buscar música...">
+  <div class="music-list" id="musicList"></div>
+</section>
+
+<footer>
+  <p>Todos os direitos das músicas pertencem aos seus respectivos autores</p>
+</footer>
+
+</div>
+
+<script>
+const CLIENT_ID = "SEU_CLIENT_ID";
+const CLIENT_SECRET = "SEU_CLIENT_SECRET";
+
+async function getToken() {
+  const result = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Authorization": "Basic " + btoa(CLIENT_ID + ":" + CLIENT_SECRET)
+    },
+    body: "grant_type=client_credentials"
+  });
+  const data = await result.json();
+  return data.access_token;
+}
+
+async function getArtistId(token) {
+  const res = await fetch("https://api.spotify.com/v1/search?q=MC%20Kevin&type=artist", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  const data = await res.json();
+  return data.artists.items[0].id;
+}
+
+async function getTracks(token, artistId) {
+  const res = await fetch(`https://api.spotify.com/v1/artists/${artistId}/top-tracks?market=BR`, {
+    headers: { Authorization: "Bearer " + token }
+  });
+  const data = await res.json();
+  return data.tracks;
+}
+
+function renderTracks(tracks) {
+  const container = document.getElementById("musicList");
+  container.innerHTML = "";
+
+  tracks.forEach(track => {
+    const div = document.createElement("div");
+    div.className = "music-card";
+
+    div.innerHTML = `
+      <h3>${track.name}</h3>
+      <a href="${track.external_urls.spotify}" target="_blank">Ouvir no Spotify</a>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+async function loadMusic() {
+  const token = await getToken();
+  const artistId = await getArtistId(token);
+  const tracks = await getTracks(token, artistId);
+  renderTracks(tracks);
+}
+
+document.getElementById("search").addEventListener("input", function(e) {
+  const term = e.target.value.toLowerCase();
+  const cards = document.querySelectorAll(".music-card");
+
+  cards.forEach(card => {
+    const name = card.innerText.toLowerCase();
+    card.style.display = name.includes(term) ? "block" : "none";
+  });
+});
+
+loadMusic();
+</script>
+
+</body>
+</html>
